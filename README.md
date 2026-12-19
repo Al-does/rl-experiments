@@ -156,14 +156,21 @@ cursor rl-dev.code-workspace
 Either way you get two roots in the sidebar (experiments + library) without
 juggling windows.
 
-## Stay on library `main`
+## Choose a harness revision
+
+Use the sibling library's `main` or a feature branch for development. The
+JAX starter uses the 0.2 series. To reproduce an earlier run, select both
+commits from the run manifest. For example, to run the RLlib starter from
+a clean checkout:
 
 ```bash
-git -C ../rl-harness pull
+git switch --detach a2b5a9d
+git -C ../rl-harness fetch origin --tags
+git -C ../rl-harness switch --detach v0.1.0
+uv sync --locked
 ```
 
-Until the API stabilizes there are no version tags — pull often. Each run
-manifest records the experiment-repo commit and the library commit you used.
+Switch both repos back to your development branches and sync again to resume work.
 
 ## What to commit where (read this)
 
