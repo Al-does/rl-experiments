@@ -40,5 +40,6 @@ jax = [
 ]
 jax-cuda = [
     { include-group = "jax" },
+    "rl-harness[storage]",
     "jax[cuda13]==0.11.1; sys_platform == 'linux'",
 ]

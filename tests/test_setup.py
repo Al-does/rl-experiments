@@ -35,5 +35,6 @@ def test_jax_cpu_is_default_and_cuda_extends_the_same_stack():
     assert any(requirement.startswith("optax==") for requirement in groups["jax"])
     assert groups["jax-cuda"] == [
         {"include-group": "jax"},
+        "rl-harness[storage]",
         f"{jax.replace('jax==', 'jax[cuda13]==')}; sys_platform == 'linux'",
     ]
