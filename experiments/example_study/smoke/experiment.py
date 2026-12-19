@@ -1,60 +1,56 @@
-"""Minimal PPO smoke recipe so a fresh template checkout can prove the wiring."""
+"""Tiny alternating-action task with four decisions per episode."""
 
-from __future__ import annotations
+from dataclasses import asdict
+from typing import NamedTuple
 
-import gymnasium as gym
-import numpy as np
-from ray.rllib.algorithms.ppo import PPOConfig
+import jax
+import jax.numpy as jnp
 
 from harness.context import RunContext
-from harness.runners import run_tune
+from harness.jax_runner import run_jax
+from learners.jax import MLPActorCritic, PPOConfig, make_ppo
 
 
-class TinyEnv(gym.Env):
-    """Deterministic toy task; replace with a real env for science."""
-
-    metadata = {"render_modes": []}
-    observation_space = gym.spaces.Box(
-        low=-1.0, high=1.0, shape=(4,), dtype=np.float32
-    )
-    action_space = gym.spaces.Discrete(2)
-
-    def __init__(self, config=None):
-        self._step = 0
-
-    def reset(self, *, seed=None, options=None):
-        super().reset(seed=seed)
-        self._step = 0
-        return np.zeros(4, dtype=np.float32), {}
-
-    def step(self, action):
-        self._step += 1
-        observation = np.full(4, self._step / 4, dtype=np.float32)
-        terminated = self._step >= 4
-        reward = float(action == self._step % 2)
-        return observation, reward, terminated, False, {}
+class Transition(NamedTuple):
+    obs: jax.Array
+    state: jax.Array
+    reward: jax.Array
+    terminated: jax.Array
+    truncated: jax.Array
 
 
-def build_config(context: RunContext) -> PPOConfig:
-    return (
-        PPOConfig()
-        .environment(TinyEnv)
-        .env_runners(num_env_runners=0, num_envs_per_env_runner=1)
-        .learners(num_learners=0, num_gpus_per_learner=0)
-        .training(
-            train_batch_size_per_learner=32,
-            minibatch_size=16,
-            num_epochs=1,
+class TinyEnv:
+    episode_length = 4
+    num_actions = 2
+
+    def reset(self, key):
+        return jnp.zeros(4, dtype=jnp.float32), jnp.int32(0)
+
+    def step(self, key, state, action):
+        count = state + 1
+        return Transition(
+            obs=jnp.full(4, count / self.episode_length, dtype=jnp.float32),
+            state=count,
+            reward=(action == count % 2).astype(jnp.float32),
+            terminated=count == self.episode_length,
+            truncated=jnp.bool_(False),
         )
-        .debugging(seed=context.seed)
-    )
 
 
 def run(context: RunContext):
-    iterations = 1 if context.smoke else 10
-    return run_tune(
-        build_config(context),
+    env = TinyEnv()
+    model = MLPActorCritic(obs_dim=4, num_actions=env.num_actions, hidden_sizes=(16,))
+    config = PPOConfig(
+        num_envs=8, num_steps=env.episode_length, collection="episodes",
+        num_epochs=1, num_minibatches=2,
+    )
+    ppo = make_ppo(env, model, config)
+    return run_jax(
         context,
-        stop={"training_iteration": iterations},
-        run_config_kwargs={"verbose": 0},
+        init=ppo.init,
+        update=ppo.update,
+        env_steps_per_update=ppo.env_steps_per_update,
+        target_env_steps=config.batch_size * (1 if context.smoke else 10),
+        model_snapshot=lambda state: state.params,
+        metadata={"model": asdict(model), "ppo": asdict(config)},
     )

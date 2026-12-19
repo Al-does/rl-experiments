@@ -11,10 +11,9 @@ This is a composition-first harness for reproducible RL research.
 - The secondary goal is careful tracking of experimental results and
   reproducibility — down to commit and seed.
 
-It supports both pure-JAX/Optax experiments and RLlib/PyTorch recipes. JAX is
-installed by default on CPU; RLlib provides scalability and pre-built features
-alongside it. Compose existing RL concepts for fast experiment design and
-prototyping. Optional [vast.ai](https://vast.ai) tooling is available if you have
+The starter uses JAX and Optax on CPU by default. Compose existing RL
+components for fast experiment design and prototyping. Optional
+[vast.ai](https://vast.ai) tooling is available if you have
 an API key, for cheaper parallel GPU runs.
 
 Under the hood there are two git repositories:
@@ -46,7 +45,7 @@ JAX CPU/CUDA dependency selection.
 
 3. Bootstrap — clones [`rl-harness`](https://github.com/Al-does/RL-Harness)
    beside this repo if needed, then editable-installs it together with CPU JAX,
-   Optax, RLlib/PyTorch, and the development tools:
+   Optax and the development tools:
 
    ```bash
    ./scripts/bootstrap_local.sh
@@ -60,10 +59,10 @@ JAX CPU/CUDA dependency selection.
      rl-experiments/    # your fork (science lives here)
    ```
 
-4. Smoke-check the RLlib/PyTorch wiring on CPU:
+4. Smoke-check JAX PPO on CPU:
 
    ```bash
-   uv run --locked rl-harness experiments.example_study.smoke.experiment --smoke
+   uv run --locked rl-harness experiments.example_study.smoke.experiment --smoke --hardware cpu
    ```
 
 5. Replace `experiments/example_study/` with your own studies.
@@ -116,12 +115,12 @@ Keep `--group jax-cuda` on subsequent `uv run` commands for GPU recipes.
 CUDA dependencies are Linux-only; macOS and Windows keep CPU JAX. The current
 harness Vast bootstrap selects `jax-cuda` automatically, so the starter now
 provides the group it expects. Remote `--run` commands execute in that synced
-environment; no manual install or extra `uv sync` is needed.
+environment on Vast. For RunPod, use the separate launch command below.
 
 The default test suite exercises JIT compilation, automatic differentiation,
-an Optax optimizer update, and vectorized seeded sampling, in addition to the
-RLlib recipe import check. The RLlib smoke command above executes PPO training
-independently of the JAX checks.
+an Optax optimizer update, vectorized seeded sampling and the PPO smoke recipe.
+For older RLlib recipes, depend on `rl-harness[legacy]` and regenerate the lock.
+Use `--runtime jax` for JAX recipes in a mixed installation.
 
 ## Open both repos in one Cursor / VS Code window
 
@@ -157,14 +156,21 @@ cursor rl-dev.code-workspace
 Either way you get two roots in the sidebar (experiments + library) without
 juggling windows.
 
-## Stay on library `main`
+## Choose a harness revision
+
+Use the sibling library's `main` or a feature branch for development. The
+JAX starter uses the 0.2 series. To reproduce an earlier run, select both
+commits from the run manifest. For example, to run the RLlib starter from
+a clean checkout:
 
 ```bash
-git -C ../rl-harness pull
+git switch --detach a2b5a9d
+git -C ../rl-harness fetch origin --tags
+git -C ../rl-harness switch --detach v0.1.0
+uv sync --locked
 ```
 
-Until the API stabilizes there are no version tags — pull often. Each run
-manifest records the experiment-repo commit and the library commit you used.
+Switch both repos back to your development branches and sync again to resume work.
 
 ## What to commit where (read this)
 
@@ -209,11 +215,16 @@ to the launch branch (or `--results-branch`). Details:
 
 The sibling harness also supports on-demand, non-interruptible Community Cloud
 Pods without SSH. Configure `RUNPOD_API_KEY` and `GH_TOKEN`, plus `B2_*` when
-checkpoints must survive teardown. Always exercise the dry run first:
+checkpoints must survive teardown. The pinned Pod image installs both
+checkouts with `--no-deps`. Run the starter through the Pod's `uv` to install
+the locked CUDA group and add the B2 client for artifact uploads.
+Always exercise the dry run first:
 
 ```bash
 uv run python -m devops.runpod.pods.provision up \
-  --run "rl-harness experiments.<study>.<condition>.experiment --upload-artifacts" \
+  --run "/root/.local/bin/uv run --locked --group jax-cuda --with boto3==1.43.51 \
+    rl-harness experiments.example_study.smoke.experiment --runtime jax \
+    --hardware cuda4090 --upload-artifacts" \
   --forward-b2 --self-destruct --dry-run
 ```
 
