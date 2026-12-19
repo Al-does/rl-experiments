@@ -18,7 +18,8 @@ uv run --locked rl-harness experiments.example_study.smoke.experiment \
 
 Replace the dotted path with your leaf. The library checkout supplies the
 code even with a locked install. Record both Git revisions and the experiment
-lock for a reproducible run.
+lock for a reproducible run. For earlier training stacks, follow the
+[paired revision instructions](README.md#choose-a-harness-revision) in a separate checkout.
 
 ## When changing a recipe
 
