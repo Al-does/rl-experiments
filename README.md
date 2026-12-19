@@ -102,8 +102,8 @@ PY
 ```
 
 On Linux NVIDIA GPU machines with a CUDA 13-compatible driver, select the
-`jax-cuda` group. It includes the same JAX/Optax stack plus the CUDA 13 plugin
-and CUDA libraries; it does not change Python:
+`jax-cuda` group. It includes the same JAX/Optax stack, the CUDA 13 plugin,
+CUDA libraries and the harness storage extra for B2 checkpoint uploads.
 
 ```bash
 uv sync --locked --group jax-cuda
@@ -222,7 +222,7 @@ Always exercise the dry run first:
 
 ```bash
 uv run python -m devops.runpod.pods.provision up \
-  --run "/root/.local/bin/uv run --locked --group jax-cuda --with boto3==1.43.51 \
+  --run "/root/.local/bin/uv run --locked --no-default-groups --group jax-cuda \
     rl-harness experiments.example_study.smoke.experiment --runtime jax \
     --hardware cuda4090 --upload-artifacts" \
   --forward-b2 --self-destruct --dry-run
