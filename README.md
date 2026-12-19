@@ -115,7 +115,7 @@ Keep `--group jax-cuda` on subsequent `uv run` commands for GPU recipes.
 CUDA dependencies are Linux-only; macOS and Windows keep CPU JAX. The current
 harness Vast bootstrap selects `jax-cuda` automatically, so the starter now
 provides the group it expects. Remote `--run` commands execute in that synced
-environment; no manual install or extra `uv sync` is needed.
+environment on Vast. For RunPod, use the separate launch command below.
 
 The default test suite exercises JIT compilation, automatic differentiation,
 an Optax optimizer update, vectorized seeded sampling and the PPO smoke recipe.
@@ -208,11 +208,16 @@ to the launch branch (or `--results-branch`). Details:
 
 The sibling harness also supports on-demand, non-interruptible Community Cloud
 Pods without SSH. Configure `RUNPOD_API_KEY` and `GH_TOKEN`, plus `B2_*` when
-checkpoints must survive teardown. Always exercise the dry run first:
+checkpoints must survive teardown. The pinned Pod image installs both
+checkouts with `--no-deps`. Run the starter through the Pod's `uv` to install
+the locked CUDA group and add the B2 client for artifact uploads.
+Always exercise the dry run first:
 
 ```bash
 uv run python -m devops.runpod.pods.provision up \
-  --run "rl-harness experiments.<study>.<condition>.experiment --upload-artifacts" \
+  --run "/root/.local/bin/uv run --locked --group jax-cuda --with boto3==1.43.51 \
+    rl-harness experiments.example_study.smoke.experiment --runtime jax \
+    --hardware cuda4090 --upload-artifacts" \
   --forward-b2 --self-destruct --dry-run
 ```
 
