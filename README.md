@@ -115,12 +115,11 @@ Keep `--group jax-cuda` on subsequent `uv run` commands for GPU recipes.
 CUDA dependencies are Linux-only; macOS and Windows keep CPU JAX. The current
 harness Vast bootstrap selects `jax-cuda` automatically, so the starter now
 provides the group it expects. Remote `--run` commands execute in that synced
-environment on Vast. For RunPod, use the separate launch command below.
+environment on Vast. For RunPod, see the linked worker runbook below.
 
 The default test suite exercises JIT compilation, automatic differentiation,
 an Optax optimizer update, vectorized seeded sampling and the PPO smoke recipe.
-For older RLlib recipes, depend on `rl-harness[legacy]` and regenerate the lock.
-Use `--runtime jax` for JAX recipes in a mixed installation.
+The CLI checks the JAX device before loading the recipe.
 
 ## Open both repos in one Cursor / VS Code window
 
@@ -159,7 +158,7 @@ juggling windows.
 ## Choose a harness revision
 
 Use the sibling library's `main` or a feature branch for development. The
-JAX starter uses the 0.2 series. To reproduce an earlier run, select both
+JAX starter uses the 0.3 series. To reproduce an earlier run, select both
 commits from the run manifest. For example, to run the RLlib starter from
 a clean checkout:
 
@@ -215,20 +214,8 @@ to the launch branch (or `--results-branch`). Details:
 
 The sibling harness also supports on-demand, non-interruptible Community Cloud
 Pods without SSH. Configure `RUNPOD_API_KEY` and `GH_TOKEN`, plus `B2_*` when
-checkpoints must survive teardown. The pinned Pod image installs both
-checkouts with `--no-deps`. Run the starter through the Pod's `uv` to install
-the locked CUDA group and add the B2 client for artifact uploads.
-Always exercise the dry run first:
-
-```bash
-uv run python -m devops.runpod.pods.provision up \
-  --run "/root/.local/bin/uv run --locked --no-default-groups --group jax-cuda \
-    rl-harness experiments.example_study.smoke.experiment --runtime jax \
-    --hardware cuda4090 --upload-artifacts" \
-  --forward-b2 --self-destruct --dry-run
-```
-
-See the
+checkpoints must survive teardown. Use a JAX-compatible worker image. Follow the
+launch instructions in the
 [`rl-harness` RunPod runbook](https://github.com/Al-does/RL-Harness/tree/main/devops/runpod/pods).
 
 ## More architecture detail
