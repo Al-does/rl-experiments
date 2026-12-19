@@ -33,6 +33,18 @@ task rules. A new environment family can provide its own reset and step.
 Promote useful domains with their tests. Established benchmarks can start
 in the library.
 
-Run `uv run --locked pytest -q` and smoke changed leaves with
-`uv run --locked rl-harness experiments.example_study.smoke.experiment --smoke --hardware cpu`
-using the relevant dotted path. On mixed installations pass `--runtime jax`.
+## Choosing components
+
+- Use `make_ppo` or discrete `make_sac` from `learners.jax`. Pass a learner's
+  `init`, `update` and `env_steps_per_update` into `harness.jax_runner.run_jax`.
+  Include task, model, optimizer and objective settings in checkpoint metadata.
+- For synchronized fixed episodes, set `collection="episodes"` and match
+  `num_steps` to the horizon. A GRU needs complete episodes. For early resets
+  or continuing tasks, use streaming with bounded history. Set collection on
+  `PPOConfig` for PPO and on `make_sac` for SAC.
+- Add training-only predictions via `auxiliary=`. Align targets and boolean
+  masks with the actions. Keep privileged labels out of observations.
+  Check that disabling the term reproduces the baseline.
+
+Keep related variants in thin leaves that call a study-local Python helper.
+Use [the root checks](../AGENTS.md) with each changed leaf.
