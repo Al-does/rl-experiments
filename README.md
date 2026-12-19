@@ -11,10 +11,9 @@ This is a composition-first harness for reproducible RL research.
 - The secondary goal is careful tracking of experimental results and
   reproducibility — down to commit and seed.
 
-It supports both pure-JAX/Optax experiments and RLlib/PyTorch recipes. JAX is
-installed by default on CPU; RLlib provides scalability and pre-built features
-alongside it. Compose existing RL concepts for fast experiment design and
-prototyping. Optional [vast.ai](https://vast.ai) tooling is available if you have
+The starter uses JAX and Optax on CPU by default. Compose existing RL
+components for fast experiment design and prototyping. Optional
+[vast.ai](https://vast.ai) tooling is available if you have
 an API key, for cheaper parallel GPU runs.
 
 Under the hood there are two git repositories:
@@ -46,7 +45,7 @@ JAX CPU/CUDA dependency selection.
 
 3. Bootstrap — clones [`rl-harness`](https://github.com/Al-does/RL-Harness)
    beside this repo if needed, then editable-installs it together with CPU JAX,
-   Optax, RLlib/PyTorch, and the development tools:
+   Optax and the development tools:
 
    ```bash
    ./scripts/bootstrap_local.sh
@@ -60,10 +59,10 @@ JAX CPU/CUDA dependency selection.
      rl-experiments/    # your fork (science lives here)
    ```
 
-4. Smoke-check the RLlib/PyTorch wiring on CPU:
+4. Smoke-check JAX PPO on CPU:
 
    ```bash
-   uv run --locked rl-harness experiments.example_study.smoke.experiment --smoke
+   uv run --locked rl-harness experiments.example_study.smoke.experiment --smoke --hardware cpu
    ```
 
 5. Replace `experiments/example_study/` with your own studies.
@@ -119,9 +118,9 @@ provides the group it expects. Remote `--run` commands execute in that synced
 environment; no manual install or extra `uv sync` is needed.
 
 The default test suite exercises JIT compilation, automatic differentiation,
-an Optax optimizer update, and vectorized seeded sampling, in addition to the
-RLlib recipe import check. The RLlib smoke command above executes PPO training
-independently of the JAX checks.
+an Optax optimizer update, vectorized seeded sampling and the PPO smoke recipe.
+For older RLlib recipes, depend on `rl-harness[legacy]` and regenerate the lock.
+Use `--runtime jax` for JAX recipes in a mixed installation.
 
 ## Open both repos in one Cursor / VS Code window
 
