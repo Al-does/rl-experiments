@@ -1,11 +1,15 @@
 """Train through the public entry point used by a new checkout."""
 
 import json
+import os
 import subprocess
 import sys
 
+import pytest
 
-def test_example_smoke_recipe(tmp_path):
+
+@pytest.mark.parametrize("x64", ["0", "1"])
+def test_example_smoke_recipe(tmp_path, x64):
     results = tmp_path / "results"
     subprocess.run(
         [
@@ -15,6 +19,7 @@ def test_example_smoke_recipe(tmp_path):
             "--results-dir", str(results),
             "--artifacts-dir", str(tmp_path / "artifacts"),
         ],
+        env={**os.environ, "JAX_ENABLE_X64": x64},
         check=True,
     )
     manifest = json.loads((results / "run_manifest.json").read_text())

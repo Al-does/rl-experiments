@@ -24,12 +24,12 @@ class TinyEnv:
     num_actions = 2
 
     def reset(self, key):
-        return jnp.zeros(4), jnp.int32(0)
+        return jnp.zeros(4, dtype=jnp.float32), jnp.int32(0)
 
     def step(self, key, state, action):
         count = state + 1
         return Transition(
-            obs=jnp.full(4, count / self.episode_length),
+            obs=jnp.full(4, count / self.episode_length, dtype=jnp.float32),
             state=count,
             reward=(action == count % 2).astype(jnp.float32),
             terminated=count == self.episode_length,
