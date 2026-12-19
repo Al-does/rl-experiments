@@ -51,6 +51,10 @@ JAX CPU/CUDA dependency selection.
    ./scripts/bootstrap_local.sh
    ```
 
+   Bootstrap reuses an existing sibling checkout. When upgrading this starter
+   from 0.2, update the sibling harness to 0.3 and rerun bootstrap. A version
+   mismatch stops setup and preserves the committed lockfile.
+
    Layout after bootstrap:
 
    ```text
